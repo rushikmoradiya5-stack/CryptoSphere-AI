@@ -1,6 +1,6 @@
-import axios       from 'axios';
-import PriceAlert  from '../models/PriceAlert.js';
-import User        from '../models/User.js';
+import axios from 'axios';
+import PriceAlert from '../models/PriceAlert.js';
+import User from '../models/User.js';
 import { sendPriceAlertEmail } from './emailService.js';
 
 const COINGECKO_BASE = 'https://api.coingecko.com/api/v3';
@@ -10,10 +10,10 @@ const COINGECKO_BASE = 'https://api.coingecko.com/api/v3';
 // ─────────────────────────────────────
 const fetchLivePrices = async (coinIds) => {
   try {
-    const ids      = coinIds.join(',');
+    const ids = coinIds.join(',');
     const response = await axios.get(`${COINGECKO_BASE}/simple/price`, {
       params: {
-        ids:           ids,
+        ids: ids,
         vs_currencies: 'usd'
       }
     });
@@ -33,7 +33,7 @@ export const checkPriceAlerts = async () => {
 
     // Get all active untriggered alerts
     const alerts = await PriceAlert.find({
-      isActive:    true,
+      isActive: true,
       isTriggered: false
     });
 
@@ -43,12 +43,12 @@ export const checkPriceAlerts = async () => {
     }
 
     // Get unique coin IDs
-    const coinIds     = [...new Set(alerts.map((a) => a.coinId))];
-    const livePrices  = await fetchLivePrices(coinIds);
+    const coinIds = [...new Set(alerts.map((a) => a.coinId))];
+    const livePrices = await fetchLivePrices(coinIds);
 
     // Check each alert
     for (const alert of alerts) {
-      const priceData    = livePrices[alert.coinId];
+      const priceData = livePrices[alert.coinId];
       const currentPrice = priceData?.usd;
 
       if (!currentPrice) continue;
@@ -68,23 +68,28 @@ export const checkPriceAlerts = async () => {
         // Get user email
         const user = await User.findById(alert.userId);
         if (user) {
-          // Send email
-          await sendPriceAlertEmail({
-            toEmail:      user.email,
-            userName:     user.name,
-            coinName:     alert.coinName,
-            coinSymbol:   alert.coinSymbol,
-            targetPrice:  alert.targetPrice,
-            currentPrice: currentPrice,
-            condition:    alert.condition
-          });
+          // Send email (silently skip if email not configured)
+          try {
+            await sendPriceAlertEmail({
+              toEmail: user.email,
+              userName: user.name,
+              coinName: alert.coinName,
+              coinSymbol: alert.coinSymbol,
+              targetPrice: alert.targetPrice,
+              currentPrice: currentPrice,
+              condition: alert.condition
+            });
+          } catch (emailErr) {
+            console.log('[PriceChecker] Email skipped (not configured):', emailErr.message);
+          }
         }
 
         // Mark alert as triggered
-        alert.isTriggered = true;
-        alert.isActive    = false;
-        alert.triggeredAt = new Date();
-        await alert.save();
+        await PriceAlert.findByIdAndUpdate(alert._id, {
+          isTriggered: true,
+          isActive: false,
+          triggeredAt: new Date()
+        });
       }
     }
 

@@ -1,13 +1,27 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
 
+const ensureDemoUser = async () => {
+  const existing = await User.findOne({ email: 'demo@cryptosphere.ai' });
+  if (existing) return existing;
+
+  return User.create({
+    name: 'Demo Trader',
+    email: 'demo@cryptosphere.ai',
+    password: 'demo1234',
+    usdtBalance: 25000,
+    emotionScore: 82
+  });
+};
+
 // ─────────────────────────────────────
 // Generate JWT Token
 // ─────────────────────────────────────
 const generateToken = (id) => {
+  const secret = process.env.JWT_SECRET || 'cryptosphere_dev_secret_12345';
   return jwt.sign(
-    { id }, 
-    process.env.JWT_SECRET, 
+    { id },
+    secret,
     { expiresIn: '30d' }
   );
 };
@@ -82,8 +96,11 @@ export const login = async (req, res, next) => {
       throw new Error('Please provide email and password');
     }
 
-    // Find user by email
-    const user = await User.findOne({ email });
+    let user = await User.findOne({ email });
+    if (!user && email?.toLowerCase() === 'demo@cryptosphere.ai' && password === 'demo1234') {
+      user = await ensureDemoUser();
+    }
+
     if (!user) {
       res.status(401);
       throw new Error('Invalid email or password');

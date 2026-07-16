@@ -1,4 +1,5 @@
 import React from 'react';
+import Logo from './Logo';
 
 /**
  * SplashScreen Component.
@@ -21,9 +22,7 @@ const SplashScreen = ({ isFadingOut }) => {
         
         {/* Animated Lightning Icon */}
         <div className="w-20 h-20 rounded-full bg-[#3B82F6] flex items-center justify-center shadow-lg shadow-blue-500/30 animate-pulse-neon">
-          <svg className="w-10 h-10 text-white transform -skew-x-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2.5">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
+          <Logo size={40} color="white" />
         </div>
 
         {/* Cinematic Title text */}

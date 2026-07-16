@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Link, useNavigate } from 'react-router-dom';
 import axiosInstance from '../api/axiosInstance';
 import { setCredentials, setLoading, setError } from '../redux/authSlice';
+import Logo from '../components/Logo';
 
 /**
  * Register Page Component.
@@ -95,20 +96,7 @@ const Register = () => {
       {/* Brand Logo Header */}
       <div className="flex items-center space-x-3 mb-8">
         <div className="w-10 h-10 rounded-full bg-[#3B82F6] flex items-center justify-center shadow-lg shadow-blue-500/20">
-          <svg
-            className="w-6 h-6 text-white"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth="2"
-              d="M13 10V3L4 14h7v7l9-11h-7z"
-            ></path>
-          </svg>
+          <Logo size={24} color="white" />
         </div>
         <h1 className="text-2xl font-bold tracking-wider bg-gradient-to-r from-white to-slate-400 bg-clip-text text-transparent">
           CryptoSphere <span className="text-[#3B82F6]">AI</span>

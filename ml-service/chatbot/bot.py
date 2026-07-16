@@ -1,11 +1,15 @@
 import os
+from pathlib import Path
 from dotenv import load_dotenv
 
-load_dotenv()
+# Load .env from the ml-service directory (works regardless of launch directory)
+_env_path = Path(__file__).parent.parent / '.env'
+load_dotenv(dotenv_path=_env_path)
+
 
 async def get_ai_response(message: str, user_context: dict) -> str:
     """
-    Gets AI chatbot response using Anthropic Claude API.
+    Gets AI chatbot response using Google Gemini API.
     
     Args:
         message:      User's message
@@ -15,11 +19,14 @@ async def get_ai_response(message: str, user_context: dict) -> str:
         AI response string
     """
     try:
-        import anthropic
+        from google import genai
+        from google.genai import types
 
-        client = anthropic.Anthropic(
-            api_key=os.getenv('ANTHROPIC_API_KEY')
-        )
+        api_key = os.getenv('GEMINI_API_KEY')
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is not set in environment")
+
+        client = genai.Client(api_key=api_key)
 
         # Build context for AI
         context = f"""
@@ -38,14 +45,16 @@ Give practical advice based on the user's actual trading behavior.
 Keep responses under 150 words.
         """
 
-        response = client.messages.create(
-            model      = 'claude-sonnet-4-20250514',
-            max_tokens = 300,
-            system     = context,
-            messages   = [{'role': 'user', 'content': message}]
+        response = client.models.generate_content(
+            model='gemini-2.5-flash',
+            contents=message,
+            config=types.GenerateContentConfig(
+                system_instruction=context,
+                max_output_tokens=300
+            )
         )
 
-        return response.content[0].text
+        return response.text
 
     except Exception as e:
         print(f'[Chatbot Error]: {e}')

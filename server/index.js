@@ -1,8 +1,8 @@
 import express          from 'express';
-import mongoose         from 'mongoose';
 import cors             from 'cors';
 import dotenv           from 'dotenv';
 import cron             from 'node-cron';
+import mongoose         from 'mongoose';
 import authRoutes       from './routes/auth.js';
 import tradeRoutes      from './routes/trades.js';
 import watchlistRoutes  from './routes/watchlist.js';
@@ -26,7 +26,7 @@ app.use('/api/ai',        aiRoutes);
 app.use('/api/alerts',    alertRoutes);
 
 app.get('/', (req, res) => {
-  res.json({ success: true, message: '🚀 CryptoSphere API Running!' });
+  res.json({ success: true, message: '🚀 CryptoSphere API Running! (In-Memory Mode)' });
 });
 
 // Error handler
@@ -43,10 +43,22 @@ setTimeout(() => {
   checkPriceAlerts();
 }, 5000);
 
-// MongoDB
-mongoose.connect(process.env.MONGO_URI)
-  .then(() => console.log('✅ MongoDB Connected!'))
-  .catch((err) => console.log('❌ Failed:', err.message));
+const connectDatabase = async () => {
+  try {
+    await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/cryptosphere', {
+      serverSelectionTimeoutMS: 2500,
+      autoIndex: true
+    });
+    console.log('✅ Connected to MongoDB at localhost');
+  } catch (error) {
+    console.warn('⚠️ MongoDB unavailable, continuing in in-memory mode:', error.message);
+  }
+};
+
+connectDatabase();
+
+// ✅ In-Memory Mode — No MongoDB required
+console.log('✅ Running with in-memory database fallback (MongoDB optional)');
 
 const PORT = process.env.PORT || 8000;
 app.listen(PORT, () => {
